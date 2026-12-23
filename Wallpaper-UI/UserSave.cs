@@ -1,6 +1,6 @@
 using System.IO;
 using Avalonia.Media;
-using Newtonsoft.Json;
+using System.Text.Json;
 
 namespace Wallpaper_UI;
 
@@ -24,12 +24,12 @@ public class UserSave
     public static UserSave Load(string filename)
     {
         var json = File.ReadAllText(filename);
-        return JsonConvert.DeserializeObject<UserSave>(json) ?? new UserSave();
+        return JsonSerializer.Deserialize(json, AppJsonContext.Default.UserSave) ?? new UserSave();
     }
 
     public void Save(string filename)
     {
-        var json = JsonConvert.SerializeObject(this, Formatting.Indented);
+        var json = JsonSerializer.Serialize(this, AppJsonContext.Default.UserSave);
         File.WriteAllText(filename, json);
     }
 }

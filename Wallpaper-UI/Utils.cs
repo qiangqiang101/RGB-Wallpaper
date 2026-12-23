@@ -43,32 +43,71 @@ public static class Utils
         }
     }
 
+    public const int DefaultBasePort = 8133;
+    private const string LegacySaveFile = "usersave2.json";
+
+    /// <summary>"Port" in config.json: always listen on this port (legacy per-display releases, Linux).</summary>
+    public static int? FixedPort = null;
+
+    /// <summary>"BasePort" in config.json: display N (primary = 1) listens on BasePort + N - 1.</summary>
+    public static int BasePort = DefaultBasePort;
+
+    /// <summary>1-based display number the port was derived from; 0 when a fixed port is used.</summary>
+    public static int DisplayNumber = 0;
+
     public static void LoadConfiguration()
     {
+        FixedPort = null;
+        BasePort = DefaultBasePort;
+
         try
         {
             string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.json");
             if (File.Exists(configPath))
             {
                 string json = File.ReadAllText(configPath);
-                var config = Newtonsoft.Json.JsonConvert.DeserializeObject<System.Collections.Generic.Dictionary<string, int>>(json);
+                var config = System.Text.Json.JsonSerializer.Deserialize(json, AppJsonContext.Default.DictionaryStringInt32);
                 if (config != null && config.TryGetValue("Port", out int port))
                 {
-                    Port = port;
+                    FixedPort = port;
+                }
+                if (config != null && config.TryGetValue("BasePort", out int basePort))
+                {
+                    BasePort = basePort;
                 }
             }
             else
             {
-                var defaultConfig = new System.Collections.Generic.Dictionary<string, int> { { "Port", 8133 } };
-                string json = Newtonsoft.Json.JsonConvert.SerializeObject(defaultConfig, Newtonsoft.Json.Formatting.Indented);
+                var defaultConfig = new System.Collections.Generic.Dictionary<string, int> { { "BasePort", DefaultBasePort } };
+                string json = System.Text.Json.JsonSerializer.Serialize(defaultConfig, AppJsonContext.Default.DictionaryStringInt32);
                 File.WriteAllText(configPath, json);
-                Port = 8133;
             }
         }
         catch (Exception ex)
         {
             Logger.Log($"Error loading config.json: {ex.Message}");
-            Port = 8133;
+        }
+    }
+
+    /// <summary>
+    /// Sets the port this instance listens on. Every display runs its own instance from the same
+    /// folder, so the user save file is kept per port.
+    /// </summary>
+    public static void SetPort(int port, int displayNumber)
+    {
+        Port = port;
+        DisplayNumber = displayNumber;
+        SaveFile = $"usersave_{port}.json";
+    }
+
+    /// <summary>Loads this port's saved settings, falling back to the pre-multi-display save file.</summary>
+    public static void LoadUserSave()
+    {
+        string? file = File.Exists(SaveFile) ? SaveFile : File.Exists(LegacySaveFile) ? LegacySaveFile : null;
+        if (file != null)
+        {
+            MySave = UserSave.Load(file);
+            ReadSaveValues(MySave);
         }
     }
 
@@ -119,9 +158,24 @@ public static class Utils
         }
     }
 
+    /// <summary>
+    /// The RGB plugins substitute their default (Razer) cover image when the field is left empty,
+    /// so users need an explicit keyword to turn the cover image off.
+    /// </summary>
+    public static bool IsNoCoverImage([System.Diagnostics.CodeAnalysis.NotNullWhen(false)] string? src)
+    {
+        if (string.IsNullOrWhiteSpace(src)) return true;
+
+        string s = src.Trim().Trim('"');
+        return s.Equals("none", StringComparison.OrdinalIgnoreCase) ||
+               s.Equals("off", StringComparison.OrdinalIgnoreCase) ||
+               s.Equals("null", StringComparison.OrdinalIgnoreCase) ||
+               s == "-";
+    }
+
     public static Bitmap? TryParseCoverImage(string? src)
     {
-        if (string.IsNullOrWhiteSpace(src)) return null;
+        if (IsNoCoverImage(src)) return null;
 
         try
         {

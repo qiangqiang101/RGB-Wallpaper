@@ -1,15 +1,13 @@
 using System;
-using System.Diagnostics;
-using System.Threading.Tasks;
-using NAudio.CoreAudioApi;
 using NAudio.Dsp;
-using NAudio.Wave;
 
 namespace Wallpaper_UI;
 
 public static class AudioEngine
 {
-    private static WasapiLoopbackCapture? capture;
+#if WINDOWS
+    private static LoopbackCapture? capture;
+#endif
     public static float[] AudioBins { get; set; } = new float[200];
     public static bool IsActive { get; set; } = false;
 
@@ -20,85 +18,76 @@ public static class AudioEngine
     public static void Start()
     {
         if (IsActive) return; // Already running
+#if WINDOWS
         try
         {
-            var enumerator = new MMDeviceEnumerator();
-            var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-            capture = new WasapiLoopbackCapture(device);
+            capture = new LoopbackCapture();
             capture.DataAvailable += ProcessAudio;
-            capture.StartRecording();
+            capture.Start();
             IsActive = true;
         }
         catch (Exception ex)
         {
-            Debug.WriteLine("Audio Engine Error: " + ex.Message);
+            Logger.Log("Audio Engine Error: " + ex.Message);
+            capture = null;
             IsActive = false;
         }
+#endif
     }
 
     public static void Stop()
     {
         IsActive = false;
+#if WINDOWS
         if (capture != null)
         {
-            capture.StopRecording();
             capture.DataAvailable -= ProcessAudio;
             capture.Dispose();
             capture = null;
         }
+#endif
         // Clear bins so lights don't get stuck on
         Array.Clear(AudioBins, 0, AudioBins.Length);
     }
 
-    private static void ProcessAudio(object? sender, WaveInEventArgs e)
+    // Runs on the capture thread (not the UI thread), one packet at a time.
+    private static void ProcessAudio(float[] samples, int samplesCount)
     {
         if (!IsActive) return;
 
-        // Copy data quickly to a local array to free up the NAudio buffer
-        int bytesToProcess = e.BytesRecorded;
-        byte[] localBuffer = new byte[bytesToProcess];
-        Array.Copy(e.Buffer, localBuffer, bytesToProcess);
-
-        // Offload the heavy FFT math to a background thread to keep FPS at 60
-        Task.Run(() =>
+        for (int i = 0; i < samplesCount - 1; i++)
         {
-            var waveBuffer = new WaveBuffer(localBuffer);
-            int samplesCount = bytesToProcess / 4;
+            float sample = samples[i];
+            double windowed = sample * FastFourierTransform.HammingWindow(fftPos, FFT_SIZE);
 
-            for (int i = 0; i < samplesCount - 1; i++)
+            fftBuffer[fftPos].X = (float)windowed;
+            fftBuffer[fftPos].Y = 0;
+            fftPos++;
+
+            if (fftPos >= FFT_SIZE)
             {
-                float sample = waveBuffer.FloatBuffer[i];
-                double windowed = sample * FastFourierTransform.HammingWindow(fftPos, FFT_SIZE);
+                FastFourierTransform.FFT(true, 10, fftBuffer);
 
-                fftBuffer[fftPos].X = (float)windowed;
-                fftBuffer[fftPos].Y = 0;
-                fftPos++;
+                int halfSize = FFT_SIZE / 2;
+                double binsPerIndex = halfSize / 200.0;
 
-                if (fftPos >= FFT_SIZE)
+                for (int j = 0; j < 200; j++)
                 {
-                    FastFourierTransform.FFT(true, 10, fftBuffer);
+                    int startIdx = (int)(j * binsPerIndex);
+                    int endIdx = Math.Min((int)((j + 1) * binsPerIndex), halfSize - 1);
+                    float maxMag = 0;
 
-                    int halfSize = FFT_SIZE / 2;
-                    double binsPerIndex = halfSize / 200.0;
-
-                    for (int j = 0; j < 200; j++)
+                    for (int k = startIdx; k <= endIdx; k++)
                     {
-                        int startIdx = (int)(j * binsPerIndex);
-                        int endIdx = Math.Min((int)((j + 1) * binsPerIndex), halfSize - 1);
-                        float maxMag = 0;
-
-                        for (int k = startIdx; k <= endIdx; k++)
-                        {
-                            float mag = (float)Math.Sqrt(fftBuffer[k].X * fftBuffer[k].X + fftBuffer[k].Y * fftBuffer[k].Y);
-                            if (mag > maxMag) maxMag = mag;
-                        }
-
-                        // Update the public bins
-                        AudioBins[j] = Math.Max(maxMag, AudioBins[j] * 0.8f);
+                        float mag = (float)Math.Sqrt(fftBuffer[k].X * fftBuffer[k].X + fftBuffer[k].Y * fftBuffer[k].Y);
+                        if (mag > maxMag) maxMag = mag;
                     }
-                    fftPos = 0;
+
+                    // Update the public bins
+                    AudioBins[j] = Math.Max(maxMag, AudioBins[j] * 0.8f);
                 }
+                fftPos = 0;
             }
-        });
+        }
     }
 }

@@ -28,6 +28,30 @@
                VerticalAlignment="Stretch"
                Stretch="Uniform" />
 
+        <!-- Shown while no RGB data arrives, so users can see which port each display listens on -->
+        <Border Name="portOverlay"
+                IsVisible="False"
+                IsHitTestVisible="False"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="#99000000"
+                CornerRadius="12"
+                Padding="40,24">
+            <StackPanel HorizontalAlignment="Center">
+                <TextBlock Name="txtOverlayPort"
+                           Foreground="White"
+                           FontSize="64"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center" />
+                <TextBlock Name="txtOverlayInfo"
+                           Foreground="#CCFFFFFF"
+                           FontSize="20"
+                           Margin="0,8,0,0"
+                           TextAlignment="Center"
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
         <TextBlock Name="txtConnectStatus"
                    Margin="20,10,0,0"
                    Foreground="White"

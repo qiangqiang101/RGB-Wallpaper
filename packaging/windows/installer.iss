@@ -1,8 +1,8 @@
 ; Inno Setup script: installs RGB Wallpaper for Wallpaper Engine and/or Lively Wallpaper.
-; Build:  iscc /DAppVersion=1.0.0 /DStageDir=<stage.ps1 output> installer.iss
+; Build:  iscc /DAppVersion=2.3.0 /DStageDir=<stage.ps1 output> installer.iss
 
 #ifndef AppVersion
-  #define AppVersion "0.0.0"
+  #define AppVersion "2.3.0"
 #endif
 #ifndef StageDir
   #define StageDir "..\..\staging"
@@ -31,64 +31,38 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
 [Types]
-Name: "full"; Description: "Wallpaper Engine and Lively (all 4 displays each)"
-Name: "wpe"; Description: "Wallpaper Engine only (all 4 displays)"
-Name: "lively"; Description: "Lively Wallpaper only (all 4 displays)"
-Name: "custom"; Description: "Custom: choose launcher and displays"; Flags: iscustom
+Name: "full"; Description: "Wallpaper Engine and Lively"
+Name: "wpe"; Description: "Wallpaper Engine only"
+Name: "lively"; Description: "Lively Wallpaper only"
+Name: "custom"; Description: "Custom"; Flags: iscustom
 
 [Components]
-Name: "wpe"; Description: "Wallpaper Engine"; Types: full wpe
-Name: "wpe\d1"; Description: "RGB Wallpaper (Display 1), port 8133"; Types: full wpe
-Name: "wpe\d2"; Description: "RGB Wallpaper (Display 2), port 8134"; Types: full wpe
-Name: "wpe\d3"; Description: "RGB Wallpaper (Display 3), port 8135"; Types: full wpe
-Name: "wpe\d4"; Description: "RGB Wallpaper (Display 4), port 8136"; Types: full wpe
+; One wallpaper for every display: each instance picks its UDP port from the display it runs on
+; (primary display 8133, the others 8134, 8135, ... left to right).
+Name: "wpe"; Description: "Wallpaper Engine (windows_7_support branch only)"; Types: full wpe
 Name: "lively"; Description: "Lively Wallpaper"; Types: full lively
-Name: "lively\d1"; Description: "RGB Wallpaper (Display 1), port 8133"; Types: full lively
-Name: "lively\d2"; Description: "RGB Wallpaper (Display 2), port 8134"; Types: full lively
-Name: "lively\d3"; Description: "RGB Wallpaper (Display 3), port 8135"; Types: full lively
-Name: "lively\d4"; Description: "RGB Wallpaper (Display 4), port 8136"; Types: full lively
+
+[InstallDelete]
+; Releases before the single multi-display wallpaper installed one copy per display/port.
+Type: filesandordirs; Name: "{code:GetWpeDir}\rgbwallpaper1"; Components: wpe
+Type: filesandordirs; Name: "{code:GetWpeDir}\rgbwallpaper2"; Components: wpe
+Type: filesandordirs; Name: "{code:GetWpeDir}\rgbwallpaper3"; Components: wpe
+Type: filesandordirs; Name: "{code:GetWpeDir}\rgbwallpaper4"; Components: wpe
+Type: filesandordirs; Name: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display1"; Components: lively
+Type: filesandordirs; Name: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display2"; Components: lively
+Type: filesandordirs; Name: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display3"; Components: lively
+Type: filesandordirs; Name: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display4"; Components: lively
 
 [Files]
-; The shared app files use identical source/flags for every display, so Setup stores them only once.
-; Each display then adds its own project.json/config.json (Wallpaper Engine) or LivelyInfo.json/config.json (Lively).
-
 ; ---- Wallpaper Engine ----
-Source: "{#StageDir}\app\*"; DestDir: "{code:GetWpeDir}\rgbwallpaper1"; Components: wpe\d1; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "*.pdb"
-Source: "{#StageDir}\wpe\rgbwallpaper1\*"; DestDir: "{code:GetWpeDir}\rgbwallpaper1"; Components: wpe\d1; Flags: ignoreversion
-Source: "..\assets\preview.gif"; DestDir: "{code:GetWpeDir}\rgbwallpaper1"; Components: wpe\d1; Flags: ignoreversion
-
-Source: "{#StageDir}\app\*"; DestDir: "{code:GetWpeDir}\rgbwallpaper2"; Components: wpe\d2; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "*.pdb"
-Source: "{#StageDir}\wpe\rgbwallpaper2\*"; DestDir: "{code:GetWpeDir}\rgbwallpaper2"; Components: wpe\d2; Flags: ignoreversion
-Source: "..\assets\preview.gif"; DestDir: "{code:GetWpeDir}\rgbwallpaper2"; Components: wpe\d2; Flags: ignoreversion
-
-Source: "{#StageDir}\app\*"; DestDir: "{code:GetWpeDir}\rgbwallpaper3"; Components: wpe\d3; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "*.pdb"
-Source: "{#StageDir}\wpe\rgbwallpaper3\*"; DestDir: "{code:GetWpeDir}\rgbwallpaper3"; Components: wpe\d3; Flags: ignoreversion
-Source: "..\assets\preview.gif"; DestDir: "{code:GetWpeDir}\rgbwallpaper3"; Components: wpe\d3; Flags: ignoreversion
-
-Source: "{#StageDir}\app\*"; DestDir: "{code:GetWpeDir}\rgbwallpaper4"; Components: wpe\d4; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "*.pdb"
-Source: "{#StageDir}\wpe\rgbwallpaper4\*"; DestDir: "{code:GetWpeDir}\rgbwallpaper4"; Components: wpe\d4; Flags: ignoreversion
-Source: "..\assets\preview.gif"; DestDir: "{code:GetWpeDir}\rgbwallpaper4"; Components: wpe\d4; Flags: ignoreversion
+Source: "{#StageDir}\app\*"; DestDir: "{code:GetWpeDir}\rgbwallpaper"; Components: wpe; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "*.pdb"
+Source: "{#StageDir}\wpe\rgbwallpaper\*"; DestDir: "{code:GetWpeDir}\rgbwallpaper"; Components: wpe; Flags: ignoreversion
+Source: "..\assets\preview.gif"; DestDir: "{code:GetWpeDir}\rgbwallpaper"; Components: wpe; Flags: ignoreversion
 
 ; ---- Lively Wallpaper (<library>\wallpapers\<folder>) ----
-Source: "{#StageDir}\app\*"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display1"; Components: lively\d1; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "*.pdb"
-Source: "{#StageDir}\lively-info\Display1\*"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display1"; Components: lively\d1; Flags: ignoreversion
-Source: "{#StageDir}\wpe\rgbwallpaper1\config.json"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display1"; Components: lively\d1; Flags: ignoreversion
-Source: "..\assets\thumb.gif"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display1"; Components: lively\d1; Flags: ignoreversion
-
-Source: "{#StageDir}\app\*"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display2"; Components: lively\d2; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "*.pdb"
-Source: "{#StageDir}\lively-info\Display2\*"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display2"; Components: lively\d2; Flags: ignoreversion
-Source: "{#StageDir}\wpe\rgbwallpaper2\config.json"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display2"; Components: lively\d2; Flags: ignoreversion
-Source: "..\assets\thumb.gif"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display2"; Components: lively\d2; Flags: ignoreversion
-
-Source: "{#StageDir}\app\*"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display3"; Components: lively\d3; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "*.pdb"
-Source: "{#StageDir}\lively-info\Display3\*"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display3"; Components: lively\d3; Flags: ignoreversion
-Source: "{#StageDir}\wpe\rgbwallpaper3\config.json"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display3"; Components: lively\d3; Flags: ignoreversion
-Source: "..\assets\thumb.gif"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display3"; Components: lively\d3; Flags: ignoreversion
-
-Source: "{#StageDir}\app\*"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display4"; Components: lively\d4; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "*.pdb"
-Source: "{#StageDir}\lively-info\Display4\*"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display4"; Components: lively\d4; Flags: ignoreversion
-Source: "{#StageDir}\wpe\rgbwallpaper4\config.json"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display4"; Components: lively\d4; Flags: ignoreversion
-Source: "..\assets\thumb.gif"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper-display4"; Components: lively\d4; Flags: ignoreversion
+Source: "{#StageDir}\app\*"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper"; Components: lively; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "*.pdb"
+Source: "{#StageDir}\lively-info\*"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper"; Components: lively; Flags: ignoreversion
+Source: "..\assets\thumb.gif"; DestDir: "{code:GetLivelyDir}\wallpapers\rgbwallpaper"; Components: lively; Flags: ignoreversion
 
 [Code]
 const
@@ -270,7 +244,7 @@ begin
   begin
     if not (WizardIsComponentSelected('wpe') or WizardIsComponentSelected('lively')) then
     begin
-      MsgBox('Select at least one display to install.', mbError, MB_OK);
+      MsgBox('Select Wallpaper Engine and/or Lively Wallpaper to install.', mbError, MB_OK);
       Result := False;
     end;
   end

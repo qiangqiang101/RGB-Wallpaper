@@ -21,6 +21,15 @@ public class RGBClient
     public bool IsListening => _isListening;
     public DateTime LastPacketTime => _lastPacketTime;
 
+    private volatile bool _hasReceivedData = false;
+    public bool HasReceivedData => _hasReceivedData;
+
+    private readonly object _bindLock = new();
+    private int _generation = 0; // bumped by StopListening so a waiting listener thread gives up
+
+    /// <summary>Why the listener isn't running (e.g. port in use), or null.</summary>
+    public string? ListenError { get; private set; }
+
     private readonly List<Color> _colors = new();
     public List<Color> Colors => _colors;
 
@@ -224,19 +233,23 @@ public class RGBClient
     public void StartListening()
     {
         if (_isListening) return;
+        int generation;
+        lock (_bindLock) { generation = _generation; }
 
         try
         {
-            _udpClient = new UdpClient(_listenPort);
-            _isListening = true;
+            UdpClient? client = BindWithRetry(generation);
+            if (client == null) return; // stopped while waiting for the port
+
             var remoteEP = new IPEndPoint(IPAddress.Any, 0);
 
             while (_isListening)
             {
                 try
                 {
-                    byte[] packetData = _udpClient.Receive(ref remoteEP);
+                    byte[] packetData = client.Receive(ref remoteEP);
                     _lastPacketTime = DateTime.Now;
+                    _hasReceivedData = true;
                     ProcessRGBPacket(packetData, remoteEP);
                 }
                 catch (Exception ex)
@@ -250,7 +263,52 @@ public class RGBClient
         }
         catch (Exception ex)
         {
+            ListenError = ex.Message;
             Logger.Log($"Error starting UDP listener: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Binds the UDP port, retrying while it is in use. When a host restarts the wallpaper, the previous
+    /// instance may still hold the port for a moment; another program may also be using it.
+    /// Returns null if StopListening was called while waiting.
+    /// </summary>
+    private UdpClient? BindWithRetry(int generation)
+    {
+        while (true)
+        {
+            lock (_bindLock)
+            {
+                if (generation != _generation) return null;
+                var client = new UdpClient(AddressFamily.InterNetwork);
+                try
+                {
+                    if (OperatingSystem.IsWindows())
+                    {
+                        // Claim the port exclusively. Otherwise another program can still bind the same
+                        // port (on 127.0.0.1, or with SO_REUSEADDR) and Windows then hands the plugin's
+                        // packets to that program instead, so the wallpaper silently loses data.
+                        client.ExclusiveAddressUse = true;
+                    }
+                    client.Client.Bind(new IPEndPoint(IPAddress.Any, _listenPort));
+
+                    _udpClient = client;
+                    _isListening = true;
+                    ListenError = null;
+                    return _udpClient;
+                }
+                catch (SocketException ex) when (ex.SocketErrorCode is SocketError.AddressAlreadyInUse or SocketError.AccessDenied)
+                {
+                    // AccessDenied: another socket already holds the port and an exclusive bind isn't allowed.
+                    client.Dispose();
+                    if (ListenError == null)
+                    {
+                        Logger.Log($"Port {_listenPort} is in use, retrying: {ex.Message}");
+                    }
+                    ListenError = $"Port {_listenPort} is in use by another program";
+                }
+            }
+            System.Threading.Thread.Sleep(2000);
         }
     }
 
@@ -355,11 +413,15 @@ public class RGBClient
 
     public void StopListening()
     {
-        _isListening = false;
-        if (_udpClient != null)
+        lock (_bindLock)
         {
-            _udpClient.Close();
-            _udpClient = null;
+            _generation++;
+            _isListening = false;
+            if (_udpClient != null)
+            {
+                _udpClient.Close();
+                _udpClient = null;
+            }
         }
     }
 }

@@ -1,55 +1,54 @@
+# 在 Linux 上使用 RGB Wallpaper
+
+[English](LINUX.md) | [返回 README](README.CN.md)
+
+在 Linux（X11，已在 GNOME / Zorin OS 上测试）上全屏运行壁纸，并将其置于桌面图标和面板下方。
+
 ## ⬇️ 下载
 
-- 壁纸应用程序：[Linux amd64](https://github.com/qiangqiang101/RGB-Wallpaper/releases) | [Linux arm64](https://github.com/qiangqiang101/RGB-Wallpaper/releases)
-- 壁纸启动脚本：[下载](https://github.com/qiangqiang101/RGB-Wallpaper/releases)
+从 [GitHub Releases](https://github.com/qiangqiang101/RGB-Wallpaper/releases) 或 [GitLab Releases](https://gitlab.com/nollie/RGB-Wallpaper/-/releases) 下载适合您 CPU 的安装包：
 
-## 🚀 在 Linux 上设置 RGB 壁纸
+| CPU | 文件 |
+|---|---|
+| 64 位 PC（x86_64） | `RGB-Wallpaper-linux-amd64-x.y.z.tar.gz` |
+| 64 位 ARM（例如使用 64 位系统的树莓派 4/5） | `RGB-Wallpaper-linux-arm64-x.y.z.tar.gz` |
+| 32 位 ARM | `RGB-Wallpaper-linux-armhf-x.y.z.tar.gz` |
 
-本指南将逐步指导您在 Linux (X11 / GNOME / Zorin OS) 上全屏运行 RGB 壁纸程序，并将其置于桌面图标和面板下方。
+每个安装包都包含程序（`Wallpaper-UI`）、`config.json` 和启动脚本（`start.sh`、`set_wallpaper_window.py`），无需安装 .NET 运行时。
 
-### 第一步：下载壁纸程序
-1. 下载[上方提供的文件](#-下载)
+## 🚀 设置
 
-2. 将文件解压到您的电脑中，例如：``/home/username/Applications/RGBWallpaper``。
+### 第一步：解压安装包
+```bash
+mkdir -p ~/Applications
+tar -xzf RGB-Wallpaper-linux-amd64-x.y.z.tar.gz -C ~/Applications
+mv ~/Applications/RGB-Wallpaper-linux-amd64-x.y.z ~/Applications/RGBWallpaper
+```
 
 ### 第二步：安装依赖项
-打开终端并安装所需的工具：
-
 ```bash
 sudo apt update
 sudo apt install -y wmctrl x11-utils python3
 ```
 
-### 第三步：赋予脚本执行权限
-导航至应用程序文件夹并赋予执行权限：
-
+### 第三步：运行壁纸
 ```bash
-cd /home/username/Applications/RGBWallpaper
-chmod +x start.sh set_wallpaper_window.py Wallpaper-UI
-```
-
-### 第四步：运行壁纸
-运行壁纸启动脚本：
-
-```bash
+cd ~/Applications/RGBWallpaper
 ./start.sh
 ```
 
-该脚本将自动执行以下操作：
-- 启动壁纸应用程序。
-- 去除窗口标题栏和边框。
-- 将窗口调整为全屏大小。
-- 将其嵌入桌面背景层（置于桌面图标和任务栏下方）。
+该脚本会启动程序，去除标题栏和边框，将窗口调整为全屏，并将其置于桌面图标和面板下方的桌面背景层。
 
-### 第五步：登录时自动启动（可选）
-如果您希望每次登录 Linux 时自动启动壁纸：
+### 第四步：连接 RGB 软件
+在 Linux 上，壁纸运行在主屏幕上并监听端口 **8133**（由 `config.json` 中的 `"Port"` 设置）。请将 RGB 软件的壁纸插件指向 `127.0.0.1:8133`。
 
-1. 创建自启动文件夹：
+### 第五步：开机自动启动（可选）
+1. 创建自动启动文件夹：
    ```bash
    mkdir -p ~/.config/autostart
    ```
 
-2. 创建文件 `~/.config/autostart/rgbwallpaper.desktop`：
+2. 创建文件 `~/.config/autostart/rgbwallpaper.desktop`（将 `username` 替换为您的用户名）：
    ```bash
    cat << 'EOF' > ~/.config/autostart/rgbwallpaper.desktop
    [Desktop Entry]
@@ -64,7 +63,7 @@ chmod +x start.sh set_wallpaper_window.py Wallpaper-UI
    EOF
    ```
 
-3. 赋予自启动配置文件执行权限：
+3. 赋予执行权限：
    ```bash
    chmod +x ~/.config/autostart/rgbwallpaper.desktop
    ```

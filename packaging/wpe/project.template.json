@@ -1,6 +1,6 @@
 {
 	"contentrating" : "Everyone",
-	"description" : "A high-performance desktop wallpaper application built with Avalonia UI targeting .NET 10.0. It translates lighting data from SignalRGB, OpenRGB, or RGBJunkie into custom, hardware-accelerated desktop visuals.\r\n\r\nPort: __PORT__",
+	"description" : "A high-performance desktop wallpaper application built with Avalonia UI targeting .NET 10.0. It translates lighting data from SignalRGB or OpenRGB into custom, hardware-accelerated desktop visuals.\r\n\r\nPorts: __PORTS__ (primary display first, then left to right).",
 	"file" : "Wallpaper-UI.exe",
 	"general" : 
 	{
@@ -10,14 +10,14 @@
 			{
 				"index" : 2,
 				"order" : 102,
-				"text" : "<hr>Json.NET &copy; Newtonsoft<br />NAudio &copy; Mark Heath<br />SignalRGB Wallpaper &copy; Barholomew \"I'm Not MentaL\" Ho",
+				"text" : "<hr>NAudio &copy; Mark Heath<br />SignalRGB Wallpaper &copy; Barholomew \"I'm Not MentaL\" Ho",
 				"type" : "text"
 			},
 			"port" : 
 			{
 				"index" : 0,
 				"order" : 100,
-				"text" : "<hr>Use Port >> <code>__PORT__</code> <<.",
+				"text" : "<hr>Ports: <code>__PORTS__</code><br />Primary display first, then left to right.",
 				"type" : "text"
 			},
 			"schemecolor" : 
@@ -33,7 +33,7 @@
 	"ratingsex" : "none",
 	"ratingviolence" : "none",
 	"tags" : [ "Relaxing" ],
-	"title" : "RGB Wallpaper (Display __N__)",
+	"title" : "RGB Wallpaper",
 	"type" : "application",
 	"version" : 0,
 	"visibility" : "public"

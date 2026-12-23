@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <Version>2.3.0</Version>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -19,6 +20,11 @@
 
   <PropertyGroup Condition="'$(IsWindows)' == 'true'">
     <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
+    <!-- Windows ships as a NativeAOT build: a native exe, no .NET runtime needed.
+         Publish with: dotnet publish -c Release -r win-x64 (needs the MSVC C++ build tools). -->
+    <PublishAot>true</PublishAot>
+    <!-- The WASAPI loopback capture copies samples straight from native buffers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <PropertyGroup Condition="'$(IsLinux)' == 'true'">
     <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
@@ -33,8 +39,8 @@
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="NAudio" Version="2.3.0" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <!-- Only the managed FFT is used; audio capture is our own AOT-compatible WASAPI code (Effects/LoopbackCapture.cs). -->
+    <PackageReference Include="NAudio.Core" Version="2.3.0" />
   </ItemGroup>
 
   <ItemGroup>
